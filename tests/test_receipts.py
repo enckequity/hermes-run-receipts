@@ -355,7 +355,7 @@ class ReasonTests(Base):
                     self.assertEqual(out["count"], 2)
                     self.assertFalse(any("reason" in r for r in out["receipts"]))
                     cmd = action + (" watch" if action == "job" else "")
-                    self.assertNotIn("fixture text", reader.commands["receipts"](cmd))
+                    self.assertNotIn("fixture text", reader.commands["run-receipts"](cmd))
         self.assertEqual([r["reason"] for r in self.receipts()],
                          ["[SILENT] opt-in fixture text", "legacy fixture text"])
 
@@ -709,7 +709,7 @@ class FailOpenTests(Base):
         Path(blocker).write_text("x")
         ctx = self.make_ctx(state_dir=os.path.join(blocker, "sub"))
         with self.assertLogs(plugin.log, level="WARNING"):
-            self.assertIn("unavailable", ctx.commands["receipts"]("last"))
+            self.assertIn("unavailable", ctx.commands["run-receipts"]("last"))
             out = json.loads(ctx.tools["run_receipts_query"][1]({"action": "last"}))
         self.assertIn("error", out)  # an unreadable store is reported, not shown as "no receipts"
 
@@ -754,7 +754,7 @@ class QueryTests(Base):
             for i in range(205):
                 fh.write(json.dumps({"job_id": f"watch-{i}", "outcome": "failed",
                                      "ended_at": core.iso(T0)}) + "\n")
-        cmd = self.ctx.commands["receipts"]
+        cmd = self.ctx.commands["run-receipts"]
         for raw_n, expected in ((None, 10), (1, 1), (1000, 200)):
             with self.subTest(n=raw_n):
                 opts = {} if raw_n is None else {"n": raw_n}
@@ -769,7 +769,7 @@ class QueryTests(Base):
         self.run_cron(sid="cron_good_20261121_090000", failed=True)
         with self.store().receipts_path.open("a") as fh:
             fh.write(json.dumps({"job_id": "broken", "outcome": [], "ended_at": core.iso(T0)}) + "\n")
-        self.assertIn("job=good", self.ctx.commands["receipts"]("suspicious 1"))
+        self.assertIn("job=good", self.ctx.commands["run-receipts"]("suspicious 1"))
         out = self.query(action="suspicious", n=1)
         self.assertEqual([r["job_id"] for r in out["receipts"]], ["good"])
 
@@ -803,12 +803,12 @@ class QueryTests(Base):
         mtime = os.stat(os.path.join(self.state, "receipts.jsonl")).st_mtime_ns
         for a in ({"action": "last"}, {"action": "suspicious"}, {"action": "job", "job_id": "a"}):
             self.query(**a)
-        self.ctx.commands["receipts"]("suspicious")
+        self.ctx.commands["run-receipts"]("suspicious")
         self.assertEqual(Path(self.state, "receipts.jsonl").read_bytes(), before)
         self.assertEqual(os.stat(os.path.join(self.state, "receipts.jsonl")).st_mtime_ns, mtime)
 
     def test_query_read_paths_refuse_symlinks_without_mutating_storage(self):
-        cmd = self.ctx.commands["receipts"]
+        cmd = self.ctx.commands["run-receipts"]
         self.assertEqual(cmd("last"), "No receipts.")
         self.assertEqual(self.query(action="last")["count"], 0)
         self.assertFalse(Path(self.state).exists())
@@ -829,7 +829,7 @@ class QueryTests(Base):
         for state in (self.state, str(leaf_state)):
             ctx = self.make_ctx(state_dir=state)
             with self.subTest(state=state), self.assertLogs(plugin.log, level="WARNING"):
-                self.assertIn("unavailable", ctx.commands["receipts"]("last"))
+                self.assertIn("unavailable", ctx.commands["run-receipts"]("last"))
                 self.assertEqual(json.loads(ctx.tools["run_receipts_query"][1]({"action": "last"})),
                                  {"error": "receipts unavailable"})
         self.assertEqual(source.read_bytes(), original)
@@ -841,8 +841,8 @@ class QueryTests(Base):
 
     def test_slash_command(self):
         self.populate()
-        cmd = self.ctx.commands["receipts"]
-        self.assertIn("/receipts last", cmd(""))
+        cmd = self.ctx.commands["run-receipts"]
+        self.assertIn("/run-receipts last", cmd(""))
         self.assertEqual(len(cmd("last 3").splitlines()), 3)
         sus = cmd("suspicious")
         for word in ("silent_unchecked", "silent_with_errors", "incomplete", "failed"):
@@ -851,7 +851,7 @@ class QueryTests(Base):
         self.assertEqual(len(cmd("job f").splitlines()), 2)
         self.assertIn("usage", cmd("job"))
         self.assertEqual(cmd("job nobody"), "No receipts.")
-        self.assertIn("/receipts last", cmd("bogus"))
+        self.assertIn("/run-receipts last", cmd("bogus"))
 
     def test_n_is_clamped(self):
         self.assertEqual(core.clamp_n(0), 1)
@@ -957,7 +957,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(sorted(ctx.hooks), ["on_session_end", "on_session_start", "post_llm_call", "post_tool_call"])
         self.assertIn("  - run_receipts_query", text)
         self.assertEqual(sorted(ctx.tools), ["run_receipts_query"])
-        self.assertEqual(sorted(ctx.commands), ["receipts"])
+        self.assertEqual(sorted(ctx.commands), ["run-receipts"])
 
     def test_no_network_or_subprocess_imports(self):
         for name in ("__init__.py", "core.py"):

@@ -591,7 +591,7 @@ def reason_from(response, enabled):
     return text or None
 
 
-# --- formatting for /receipts -------------------------------------------------------
+# --- formatting for /run-receipts -------------------------------------------------------
 def format_row(rec):
     dur = rec.get("duration_s")
     parts = [
@@ -607,9 +607,9 @@ def format_row(rec):
     return "  ".join(parts)
 
 
-HELP = ("/receipts last [n]       - most recent receipts (default 10, max 200)\n"
-        "/receipts job <id>       - up to 50 receipts for one cron job\n"
-        "/receipts suspicious [n] - silent_unchecked, silent_with_errors, incomplete, failed "
+HELP = ("/run-receipts last [n]       - most recent receipts (default 10, max 200)\n"
+        "/run-receipts job <id>       - up to 50 receipts for one cron job\n"
+        "/run-receipts suspicious [n] - silent_unchecked, silent_with_errors, incomplete, failed "
         "(last 7 days; default 10, max 200)")
 
 
@@ -622,7 +622,7 @@ def run_command(store, raw_args):
         rows = store.last(parts[1] if len(parts) > 1 else 10)
     elif cmd == "job":
         if len(parts) < 2:
-            return "usage: /receipts job <id>"
+            return "usage: /run-receipts job <id>"
         rows = store.for_job(parts[1])
     elif cmd == "suspicious":
         rows = store.suspicious(n=parts[1] if len(parts) > 1 else 10)

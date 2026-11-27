@@ -139,7 +139,7 @@ def register(ctx):
         try:
             return rec.command(raw_args)
         except Exception as exc:
-            log.warning("run-receipts /receipts: %s", exc)
+            log.warning("run-receipts /run-receipts: %s", exc)
             return "receipts unavailable (see agent log)."
 
     def tool(args, **kw):
@@ -149,7 +149,7 @@ def register(ctx):
             log.warning("run-receipts run_receipts_query: %s", exc)
             return json.dumps({"error": "receipts unavailable"})
 
-    ctx.register_command("receipts", command, description="Show cron run receipts (last, job, suspicious)",
+    ctx.register_command("run-receipts", command, description="Show cron run receipts (last, job, suspicious)",
                          args_hint="last [n] | job <id> | suspicious [n]")
     ctx.register_tool(name="run_receipts_query", toolset="run_receipts", schema=TOOL_SCHEMA, handler=tool,
                       description=TOOL_SCHEMA["description"], emoji="🧾")

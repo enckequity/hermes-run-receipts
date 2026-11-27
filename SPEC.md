@@ -15,7 +15,7 @@ On PR NousResearch/hermes-agent#158289 reviewers (yqecea, nickhechtel, zambodotd
    - `incomplete` (session started, no end seen — detected on the next start of the same job).
    Silent detection must reuse the upstream rule (hermes-ref/cron/scheduler.py SILENT_MARKER and its matcher); import it at runtime guarded by try/except, with a copied fallback.
    Append as one JSON line to `<state_dir>/receipts.jsonl` (0600). Only when explicitly enabled, include a short `reason` (up to 200 chars of the final response on silent_* outcomes); never return it through either query surface, including from old rows.
-4. **Reads back.** Slash command `/receipts` with `last [n]`, `job <id>`, `suspicious` (silent_unchecked, silent_with_errors, incomplete, failed in the last 7 days). A tool `run_receipts_query` (read-only) so the operator agent can check "did the watcher actually check?".
+4. **Reads back.** Slash command `/run-receipts` with `last [n]`, `job <id>`, `suspicious` (silent_unchecked, silent_with_errors, incomplete, failed in the last 7 days). A tool `run_receipts_query` (read-only) so the operator agent can check "did the watcher actually check?".
 5. **Config:** `state_dir`, `keep_days` (default 30, prune on write), `store_reason` (default false, local file only).
 6. Fail-open; never alter delivery, never suppress or add output.
 

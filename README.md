@@ -42,7 +42,7 @@ One JSON line per run in `receipts.jsonl`:
 ```
 
 - Metadata only by default. No tool arguments, tool results or prompts are recorded. Tool names that aren't identifier-shaped are stored as `unknown`.
-- `store_reason: true` opts in to keeping up to 200 characters of the final response on `silent_*` outcomes, with whitespace collapsed. This is potentially sensitive response text, not a redaction. It stays in the local receipt file: neither `/receipts` nor `run_receipts_query` displays it, even for rows from older releases. Turning the option off does not scrub old rows; they remain on disk until removed or pruned.
+- `store_reason: true` opts in to keeping up to 200 characters of the final response on `silent_*` outcomes, with whitespace collapsed. This is potentially sensitive response text, not a redaction. It stays in the local receipt file: neither `/run-receipts` nor `run_receipts_query` displays it, even for rows from older releases. Turning the option off does not scrub old rows; they remain on disk until removed or pruned.
 - Writes use 0600 files inside a 0700 directory and tighten existing looser modes. Reads and writes refuse symlinked state directories or receipt files. Queries never create files or change modes.
 - No network, no subprocesses, no credentials, no telemetry.
 
@@ -65,7 +65,7 @@ Requires Hermes >= 0.22.5 (checked against source at 0.23.3). Uses `fcntl`, so m
 
 ## Reading receipts back
 
-In a session: `/receipts last [n]` and `/receipts suspicious [n]` default to 10 rows and clamp `n` to 1–200. `/receipts job <id>` shows up to 50 rows. Results are newest first by receipt order.
+In a session: `/run-receipts last [n]` and `/run-receipts suspicious [n]` default to 10 rows and clamp `n` to 1–200. `/run-receipts job <id>` shows up to 50 rows. Results are newest first by receipt order.
 
 `suspicious` lists `silent_unchecked`, `silent_with_errors`, `incomplete` and `failed` from the last 7 days. A malformed outcome does not hide valid matches.
 
@@ -89,7 +89,7 @@ Finalization and checkpoint cleanup share a writer lock. While the receipt is re
 - **Jobs with no derivable id.** Receipts are still written (job id is `null`), but `incomplete` can only be found by pairing a start with the next start of the *same* job, so those runs can't be flagged.
 - **Overlapping runs of the same job.** If a job starts while an earlier run of it is still going, the earlier run is marked `incomplete` and its late end writes nothing. Hermes normally prevents overlapping runs of one job.
 - **Jobs that never run again.** An unfinished run only becomes `incomplete` when the same job next starts. Its open-run record is dropped after `keep_days`.
-- **Sessions in a different state dir.** Profiles with different `state_dir` settings keep separate files; `/receipts` reads only the current profile's.
+- **Sessions in a different state dir.** Profiles with different `state_dir` settings keep separate files; `/run-receipts` reads only the current profile's.
 - **No transport confirmation.** This revision's tests simulate hook events; they do not verify receipt of a real cron notification.
 
 ## Tests
